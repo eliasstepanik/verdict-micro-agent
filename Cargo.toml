@@ -1,0 +1,15 @@
+[package]
+name = "verdict-micro-agent"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "verdict-micro-agent"
+path = "src/main.rs"
+
+[dependencies]
+verdict = { path = "../verdict" }
+tokio = { version = "1", features = ["full"] }
+serde_json = "1"
+async-trait = "0.1"
+tempfile = "3"
