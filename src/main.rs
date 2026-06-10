@@ -4,7 +4,6 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 use verdict::prelude::*;
 use verdict::llm::OpenAiCompatibleProvider;
-use chrono::Utc;
 
 // ============================================================================
 // Constants
@@ -171,6 +170,8 @@ async fn main() {
                         user: description,
                         model: SONNET.to_string(),
                         max_tokens: Some(2000),
+                        history: None,
+                        temperature: None,
                     };
                     let resp = client
                         .complete(req)
@@ -220,6 +221,8 @@ async fn main() {
                         user,
                         model: HAIKU.to_string(),
                         max_tokens: Some(2000),
+                        history: None,
+                        temperature: None,
                     };
                     let resp = client
                         .complete(req)
@@ -361,6 +364,8 @@ async fn main() {
                         user,
                         model: model.to_string(),
                         max_tokens: Some(2000),
+                        history: None,
+                        temperature: None,
                     };
                     let resp = client
                         .complete(req)
