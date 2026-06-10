@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 use verdict::prelude::*;
 use verdict::llm::OpenAiCompatibleProvider;
+use chrono::Utc;
 
 // ============================================================================
 // Constants
@@ -463,12 +464,51 @@ async fn main() {
     // ========================================================================
 
     match result {
-        Ok(_pipeline_result) => {
+        Ok(pipeline_result) => {
             let final_code = state.lock().unwrap().current_code.clone();
             let iterations = state.lock().unwrap().iteration;
             println!("\n=== Final Solution ===");
             println!("{}", final_code);
             println!("\n=== Summary: Completed in {} iteration(s) ===", iterations);
+
+            // ================================================================
+            // Monitoring Server — browse the audit log in your browser
+            // ================================================================
+            // Build a PipelineTrace from the step results so the /api/trace
+            // endpoint shows which steps ran and whether they passed.
+            let mut trace = PipelineTrace::new();
+            for name in &pipeline_result.steps_passed {
+                trace.append(TraceEntry {
+                    step_name: name.clone(),
+                    status: "passed".to_string(),
+                    timestamp: chrono::Utc::now(),
+                });
+            }
+            for name in &pipeline_result.steps_failed {
+                trace.append(TraceEntry {
+                    step_name: name.clone(),
+                    status: "failed".to_string(),
+                    timestamp: chrono::Utc::now(),
+                });
+            }
+
+            let monitor = MonitoringServer::new(pipeline_result.audit_log, trace);
+            let addr: std::net::SocketAddr = "127.0.0.1:9001".parse().unwrap();
+
+            println!("\n📊 Monitoring dashboard: http://127.0.0.1:9001");
+            println!("   /api/entries  — full audit log (JSON)");
+            println!("   /api/trace    — step trace (JSON)");
+            println!("   (server runs for 60 seconds then exits)\n");
+
+            // Spawn server; keep it alive for 60 s so you can open a browser
+            let server_handle = tokio::spawn(async move {
+                if let Err(e) = monitor.serve(addr).await {
+                    eprintln!("Monitoring server error: {}", e);
+                }
+            });
+
+            tokio::time::sleep(tokio::time::Duration::from_secs(60)).await;
+            server_handle.abort();
         }
         Err(e) => {
             eprintln!("Pipeline failed: {:?}", e);

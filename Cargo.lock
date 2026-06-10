@@ -2004,6 +2004,7 @@ name = "verdict-micro-agent"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "chrono",
  "serde_json",
  "tempfile",
  "tokio",
